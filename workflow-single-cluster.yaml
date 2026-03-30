@@ -1,0 +1,60 @@
+name: etlclothingpipeline
+
+spec:
+  image: "akoflow/akoflow-example-wf-etl-clothing:latest"
+  namespace: "akoflow"
+  storageClassName: "standard-rwo"
+  storageSize: "256Mi"
+  storagePolicy:
+    type: distributed
+  mountPath: "/data"
+
+  activities:
+
+    - name: "t00loading"
+      memoryLimit: 1024Mi
+      cpuLimit: 1
+      run: |
+        python 00-loading.py
+
+    - name: "t01deduplication"
+      dependsOn: ["t00loading"]
+      memoryLimit: 1024Mi
+      cpuLimit: 1
+      run: |
+        python 01-deduplication.py
+
+    - name: "t02filter"
+      dependsOn: ["t01deduplication"]
+      memoryLimit: 1024Mi
+      cpuLimit: 1
+      run: |
+        python 02-filter.py
+
+    - name: "t03union"
+      dependsOn: ["t02filter"]
+      memoryLimit: 1024Mi
+      cpuLimit: 1
+      run: |
+        python 03-union.py
+
+    - name: "t04cartesian"
+      dependsOn: ["t03union"]
+      memoryLimit: 2048Mi
+      cpuLimit: 1
+      run: |
+        python 04-cartesian.py
+
+    - name: "t05prediction"
+      dependsOn: ["t04cartesian"]
+      memoryLimit: 2048Mi
+      cpuLimit: 1
+      run: |
+        python 05-prediction.py
+
+    - name: "t06aggregation"
+      dependsOn: ["t05prediction"]
+      memoryLimit: 1024Mi
+      cpuLimit: 1
+      run: |
+        python 06-aggregation.py
